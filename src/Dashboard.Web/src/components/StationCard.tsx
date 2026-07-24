@@ -2,6 +2,7 @@ import type { WeatherReading } from "../api/types";
 import { stationLabel } from "../config/stations";
 import { formatNumber, formatRelativeTime } from "../format";
 import { MetricTile } from "./MetricTile";
+import { StationTrends } from "./StationTrends";
 
 export function StationCard({ reading }: { reading: WeatherReading }) {
   return (
@@ -25,6 +26,8 @@ export function StationCard({ reading }: { reading: WeatherReading }) {
       <p className="station-card__updated">
         Reading from {formatRelativeTime(reading.timestamp)}
       </p>
+
+      <StationTrends stationId={reading.stationId} />
     </section>
   );
 }
