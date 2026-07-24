@@ -3,9 +3,14 @@ import { AlertsPanel } from "./components/AlertsPanel";
 import { StationCard } from "./components/StationCard";
 import { usePolling } from "./hooks/usePolling";
 
+const STALE_AFTER_MS = 5 * 60 * 1000;
+
 function App() {
   const { data: readings, error, isLoading } = usePolling(getLatestReadings);
-  const sortedReadings = [...(readings ?? [])].sort((a, b) =>
+  const freshReadings = (readings ?? []).filter(
+    (reading) => Date.now() - new Date(reading.timestamp).getTime() <= STALE_AFTER_MS,
+  );
+  const sortedReadings = [...freshReadings].sort((a, b) =>
     a.stationId.localeCompare(b.stationId),
   );
 
@@ -24,6 +29,10 @@ function App() {
 
         {readings && readings.length === 0 && (
           <p className="station-card__hint">No stations have reported readings yet.</p>
+        )}
+
+        {readings && readings.length > 0 && sortedReadings.length === 0 && (
+          <p className="station-card__hint">No stations have reported fresh readings recently.</p>
         )}
 
         <div className="station-grid">

@@ -72,10 +72,6 @@ body {
   padding: 1rem 1.25rem;
 }
 
-.station-card--stale {
-  border-color: var(--warning);
-}
-
 .station-card__header {
   display: flex;
   align-items: center;
@@ -92,10 +88,6 @@ body {
   height: 0.6rem;
   border-radius: 50%;
   background: var(--ok);
-}
-
-.status-dot--offline {
-  background: var(--text-muted);
 }
 
 .station-card__primary {
@@ -174,11 +166,6 @@ body {
   letter-spacing: 0.02em;
   white-space: nowrap;
   height: fit-content;
-}
-
-.badge--stale {
-  background: color-mix(in srgb, var(--warning) 20%, transparent);
-  color: var(--warning);
 }
 
 .badge--info {

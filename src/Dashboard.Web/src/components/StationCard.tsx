@@ -3,21 +3,16 @@ import { stationLabel } from "../config/stations";
 import { formatNumber, formatRelativeTime } from "../format";
 import { MetricTile } from "./MetricTile";
 
-const STALE_AFTER_MS = 5 * 60 * 1000;
-
 export function StationCard({ reading }: { reading: WeatherReading }) {
-  const isStale = Date.now() - new Date(reading.timestamp).getTime() > STALE_AFTER_MS;
-
   return (
-    <section className={`station-card${isStale ? " station-card--stale" : ""}`}>
+    <section className="station-card">
       <header className="station-card__header">
         <h2>{stationLabel(reading.stationId)}</h2>
-        <span className={`status-dot${isStale ? " status-dot--offline" : ""}`} />
+        <span className="status-dot" />
       </header>
 
       <div className="station-card__primary">
         <span className="station-card__temp">{formatNumber(reading.temperature)}°F</span>
-        {isStale && <span className="badge badge--stale">Stale</span>}
       </div>
 
       <div className="metric-grid">
