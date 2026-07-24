@@ -15,3 +15,9 @@ export function getLatestReadings(): Promise<WeatherReading[]> {
 export function getRecentAlerts(limit = 25): Promise<Alert[]> {
   return getJson<Alert[]>(`/api/alerts?limit=${limit}`);
 }
+
+export function getReadingHistory(stationId: string, hours = 24): Promise<WeatherReading[]> {
+  return getJson<WeatherReading[]>(
+    `/api/readings/${encodeURIComponent(stationId)}/history?hours=${hours}`,
+  );
+}

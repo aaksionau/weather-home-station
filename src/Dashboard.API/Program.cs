@@ -70,6 +70,18 @@ app.MapGet("/api/readings/{stationId}/latest", async (
 })
 .WithName("GetLatestReading");
 
+app.MapGet("/api/readings/{stationId}/history", async (
+    string stationId,
+    int? hours,
+    WeatherReadingRepository repository,
+    CancellationToken cancellationToken) =>
+{
+    var since = DateTimeOffset.UtcNow.AddHours(-NormalizeHours(hours));
+    var readings = await repository.GetSinceAsync(stationId, since, cancellationToken);
+    return Results.Ok(readings);
+})
+.WithName("GetReadingHistory");
+
 app.MapGet("/api/alerts", async (
     string? stationId,
     int? limit,
@@ -84,3 +96,5 @@ app.MapGet("/api/alerts", async (
 app.Run();
 
 static int NormalizeLimit(int? limit) => limit is null or <= 0 ? 100 : Math.Min(limit.Value, 500);
+
+static int NormalizeHours(int? hours) => hours is null or <= 0 ? 24 : Math.Min(hours.Value, 168);
