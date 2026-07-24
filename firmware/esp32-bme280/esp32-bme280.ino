@@ -74,9 +74,12 @@ void sendReading(float temperatureC, float humidityPct, float pressureHpa) {
   http.begin(API_URL);
   http.addHeader("Content-Type", "application/json");
 
+  // BME280 reports Celsius; WeatherGateway.API expects Fahrenheit.
+  float temperatureF = temperatureC * 9.0F / 5.0F + 32.0F;
+
   JsonDocument doc;
   doc["StationId"] = STATION_ID;
-  doc["Temperature"] = temperatureC;
+  doc["Temperature"] = temperatureF;
   doc["Humidity"] = humidityPct;
   doc["Pressure"] = pressureHpa;
   // WeatherGateway.API expects an ISO-8601 timestamp with offset
