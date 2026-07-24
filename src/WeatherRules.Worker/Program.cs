@@ -23,6 +23,11 @@ builder.Services
     .Bind(builder.Configuration.GetSection(BlobStorageOptions.SectionName))
     .ValidateOnStart();
 
+builder.Services
+    .AddOptions<AlertingOptions>()
+    .Bind(builder.Configuration.GetSection(AlertingOptions.SectionName))
+    .ValidateOnStart();
+
 builder.Services.AddSingleton<RulesRepository>();
 builder.Services.AddSingleton<AlertRepository>();
 builder.Services.AddHostedService<RulesEngineWorker>();

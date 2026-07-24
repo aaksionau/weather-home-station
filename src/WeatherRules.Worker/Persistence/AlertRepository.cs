@@ -20,6 +20,8 @@ public class AlertRepository
         );
         CREATE INDEX IF NOT EXISTS idx_alerts_station_time
             ON alerts (station_id, triggered_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_alerts_station_rule_time
+            ON alerts (station_id, rule_name, triggered_at DESC);
         """;
 
     private const string InsertSql = """
@@ -27,6 +29,14 @@ public class AlertRepository
             (station_id, rule_name, severity, message, reading_timestamp, triggered_at)
         VALUES
             (@StationId, @RuleName, @Severity, @Message, @ReadingTimestamp, @TriggeredAt);
+        """;
+
+    private const string LastTriggeredAtSql = """
+        SELECT triggered_at
+        FROM alerts
+        WHERE station_id = @StationId AND rule_name = @RuleName
+        ORDER BY triggered_at DESC
+        LIMIT 1;
         """;
 
     private readonly string _connectionString;
@@ -48,5 +58,14 @@ public class AlertRepository
         await using var connection = new NpgsqlConnection(_connectionString);
         await connection.OpenAsync(cancellationToken);
         await connection.ExecuteAsync(InsertSql, alert);
+    }
+
+    public async Task<DateTimeOffset?> GetLastTriggeredAtAsync(
+        string stationId, string ruleName, CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<DateTimeOffset?>(
+            LastTriggeredAtSql, new { StationId = stationId, RuleName = ruleName });
     }
 }

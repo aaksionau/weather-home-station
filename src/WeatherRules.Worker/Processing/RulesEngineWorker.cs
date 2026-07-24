@@ -14,6 +14,7 @@ namespace WeatherRules.Worker.Processing;
 public class RulesEngineWorker : BackgroundService
 {
     private readonly KafkaOptions _kafkaOptions;
+    private readonly TimeSpan _alertCooldown;
     private readonly RulesRepository _rulesRepository;
     private readonly AlertRepository _alertRepository;
     private readonly ILogger<RulesEngineWorker> _logger;
@@ -22,11 +23,13 @@ public class RulesEngineWorker : BackgroundService
 
     public RulesEngineWorker(
         IOptions<KafkaOptions> kafkaOptions,
+        IOptions<AlertingOptions> alertingOptions,
         RulesRepository rulesRepository,
         AlertRepository alertRepository,
         ILogger<RulesEngineWorker> logger)
     {
         _kafkaOptions = kafkaOptions.Value;
+        _alertCooldown = TimeSpan.FromMinutes(alertingOptions.Value.CooldownMinutes);
         _rulesRepository = rulesRepository;
         _alertRepository = alertRepository;
         _logger = logger;
@@ -89,6 +92,16 @@ public class RulesEngineWorker : BackgroundService
 
                 foreach (var alert in alerts)
                 {
+                    var lastTriggeredAt = await _alertRepository.GetLastTriggeredAtAsync(
+                        alert.StationId, alert.RuleName, stoppingToken);
+                    if (lastTriggeredAt is not null && alert.TriggeredAt - lastTriggeredAt < _alertCooldown)
+                    {
+                        _logger.LogDebug(
+                            "Suppressing alert for station {StationId}: {RuleName} still within {CooldownMinutes}m cooldown",
+                            alert.StationId, alert.RuleName, _alertCooldown.TotalMinutes);
+                        continue;
+                    }
+
                     await _alertRepository.InsertAsync(alert, stoppingToken);
 
                     var producedMessage = new Message<string, string>
