@@ -3,7 +3,6 @@ using Confluent.Kafka;
 using Microsoft.Extensions.Options;
 using Weather.Contracts.Enums;
 using Weather.Contracts.Kafka;
-using Weather.Contracts.Types;
 using WeatherGateway.API.Configuration;
 using WeatherGateway.API.Metrics;
 using WeatherGateway.API.Models;
@@ -27,14 +26,13 @@ public class WeatherEventPublisher : IWeatherEventPublisher, IDisposable
 
     public async Task PublishAsync(WeatherReading reading, StationLocation location, string correlationId, CancellationToken cancellationToken = default)
     {
-        var readingEvent = new WeatherReadingEvent(
-            reading.StationId, location, reading.Temperature, reading.Humidity, reading.Pressure, reading.Timestamp);
+        var readingEvent = reading.ToEvent(location);
 
         var message = new Message<string, string>
         {
             Key = reading.StationId,
             Value = JsonSerializer.Serialize(readingEvent),
-            Headers = new Headers()
+            Headers = []
         };
         CorrelationIdHeader.Set(message.Headers, correlationId);
 
@@ -51,5 +49,6 @@ public class WeatherEventPublisher : IWeatherEventPublisher, IDisposable
     {
         _producer.Flush(TimeSpan.FromSeconds(10));
         _producer.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

@@ -12,7 +12,7 @@ public class WeatherReadingRepository
         SELECT id AS Id, station_id AS StationId, temperature_f AS Temperature, humidity_pct AS Humidity,
                pressure_hpa AS Pressure, dew_point_f AS DewPoint, heat_index_f AS HeatIndex,
                absolute_humidity_g_m3 AS AbsoluteHumidity, vapor_pressure_deficit_kpa AS VaporPressureDeficit,
-               reading_timestamp AS Timestamp, processed_at AS ProcessedAt
+               reading_timestamp AS Timestamp, processed_at AS ProcessedAt, co2_ppm AS Co2
         FROM readings
         WHERE @StationId IS NULL OR station_id = @StationId
         ORDER BY reading_timestamp DESC
@@ -23,7 +23,7 @@ public class WeatherReadingRepository
         SELECT id AS Id, station_id AS StationId, temperature_f AS Temperature, humidity_pct AS Humidity,
                pressure_hpa AS Pressure, dew_point_f AS DewPoint, heat_index_f AS HeatIndex,
                absolute_humidity_g_m3 AS AbsoluteHumidity, vapor_pressure_deficit_kpa AS VaporPressureDeficit,
-               reading_timestamp AS Timestamp, processed_at AS ProcessedAt
+               reading_timestamp AS Timestamp, processed_at AS ProcessedAt, co2_ppm AS Co2
         FROM readings
         WHERE station_id = @StationId
         ORDER BY reading_timestamp DESC
@@ -34,7 +34,7 @@ public class WeatherReadingRepository
         SELECT id AS Id, station_id AS StationId, temperature_f AS Temperature, humidity_pct AS Humidity,
                pressure_hpa AS Pressure, dew_point_f AS DewPoint, heat_index_f AS HeatIndex,
                absolute_humidity_g_m3 AS AbsoluteHumidity, vapor_pressure_deficit_kpa AS VaporPressureDeficit,
-               reading_timestamp AS Timestamp, processed_at AS ProcessedAt
+               reading_timestamp AS Timestamp, processed_at AS ProcessedAt, co2_ppm AS Co2
         FROM readings
         WHERE station_id = @StationId AND reading_timestamp >= @Since
         ORDER BY reading_timestamp ASC;
@@ -45,7 +45,7 @@ public class WeatherReadingRepository
                id AS Id, station_id AS StationId, temperature_f AS Temperature, humidity_pct AS Humidity,
                pressure_hpa AS Pressure, dew_point_f AS DewPoint, heat_index_f AS HeatIndex,
                absolute_humidity_g_m3 AS AbsoluteHumidity, vapor_pressure_deficit_kpa AS VaporPressureDeficit,
-               reading_timestamp AS Timestamp, processed_at AS ProcessedAt
+               reading_timestamp AS Timestamp, processed_at AS ProcessedAt, co2_ppm AS Co2
         FROM readings
         ORDER BY station_id, reading_timestamp DESC;
         """;

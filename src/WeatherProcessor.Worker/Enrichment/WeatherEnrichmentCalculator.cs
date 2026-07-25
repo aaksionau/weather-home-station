@@ -24,7 +24,8 @@ public class WeatherEnrichmentCalculator
             absoluteHumidity,
             vaporPressureDeficit,
             reading.Timestamp,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            reading.Co2);
     }
 
     private static double FahrenheitToCelsius(double f) => (f - 32.0) * 5.0 / 9.0;

@@ -38,6 +38,16 @@ export function StationTrends({ stationId }: { stationId: string }) {
             color="var(--series-humidity)"
             points={history.map((r) => ({ timestamp: r.timestamp, value: r.humidity }))}
           />
+          {history.some((r) => r.co2 != null) && (
+            <TrendChart
+              title="CO2"
+              unit="ppm"
+              color="var(--series-co2)"
+              points={history
+                .filter((r) => r.co2 != null)
+                .map((r) => ({ timestamp: r.timestamp, value: r.co2 as number }))}
+            />
+          )}
         </div>
       )}
     </div>
