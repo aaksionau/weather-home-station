@@ -1,3 +1,6 @@
+using Weather.Contracts.Enums;
+using Weather.Contracts.Types;
+
 namespace WeatherGateway.API.Models;
 
 public record WeatherReading(
@@ -6,4 +9,8 @@ public record WeatherReading(
     double Humidity,
     double Pressure,
     DateTimeOffset Timestamp,
-    double? Co2 = null);
+    double? Co2 = null)
+{
+    public WeatherReadingEvent ToEvent(StationLocation location) =>
+        new(StationId, location, Temperature, Humidity, Pressure, Timestamp, Co2);
+}
