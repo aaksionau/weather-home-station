@@ -28,7 +28,8 @@ public class WeatherEventPublisher : IWeatherEventPublisher, IDisposable
     public async Task PublishAsync(WeatherReading reading, StationLocation location, string correlationId, CancellationToken cancellationToken = default)
     {
         var readingEvent = new WeatherReadingEvent(
-            reading.StationId, location, reading.Temperature, reading.Humidity, reading.Pressure, reading.Timestamp);
+            reading.StationId, location, reading.Temperature, reading.Humidity, reading.Pressure, reading.Timestamp,
+            reading.Co2);
 
         var message = new Message<string, string>
         {

@@ -13,4 +13,5 @@ public record EnrichedWeatherReading(
     double AbsoluteHumidity,
     double VaporPressureDeficit,
     DateTimeOffset Timestamp,
-    DateTimeOffset ProcessedAt);
+    DateTimeOffset ProcessedAt,
+    double? Co2 = null);

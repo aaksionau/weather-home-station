@@ -3,10 +3,7 @@
 // Reads CO2/temperature/humidity from an SCD40 over I2C and POSTs each
 // reading as JSON to WeatherGateway.API's /api/weather-readings endpoint.
 // The SCD40 has no barometric sensor, so Pressure is always sent as 0 —
-// WeatherReading still requires the field today. Co2 is included in the
-// payload for forward-compatibility; WeatherGateway.API currently ignores
-// unknown JSON properties, so it won't be persisted until the backend
-// contract is extended to store it.
+// WeatherReading still requires the field today.
 //
 // Libraries required (install via Arduino Library Manager):
 //   - "Sensirion I2C SCD4x" (by Sensirion)

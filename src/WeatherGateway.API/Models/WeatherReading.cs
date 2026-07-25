@@ -5,4 +5,5 @@ public record WeatherReading(
     double Temperature,
     double Humidity,
     double Pressure,
-    DateTimeOffset Timestamp);
+    DateTimeOffset Timestamp,
+    double? Co2 = null);

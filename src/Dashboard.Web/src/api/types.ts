@@ -10,6 +10,7 @@ export interface WeatherReading {
   vaporPressureDeficit: number;
   timestamp: string;
   processedAt: string;
+  co2: number | null;
 }
 
 export type AlertSeverity = "Info" | "Warning" | "Critical";

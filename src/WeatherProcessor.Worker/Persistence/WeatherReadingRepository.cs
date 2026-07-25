@@ -20,19 +20,21 @@ public class WeatherReadingRepository
             absolute_humidity_g_m3 DOUBLE PRECISION NOT NULL,
             vapor_pressure_deficit_kpa DOUBLE PRECISION NOT NULL,
             reading_timestamp TIMESTAMPTZ NOT NULL,
-            processed_at TIMESTAMPTZ NOT NULL
+            processed_at TIMESTAMPTZ NOT NULL,
+            co2_ppm DOUBLE PRECISION NULL
         );
         CREATE INDEX IF NOT EXISTS idx_readings_station_time
             ON readings (station_id, reading_timestamp DESC);
+        ALTER TABLE readings ADD COLUMN IF NOT EXISTS co2_ppm DOUBLE PRECISION NULL;
         """;
 
     private const string InsertSql = """
         INSERT INTO readings
             (station_id, temperature_f, humidity_pct, pressure_hpa, dew_point_f, heat_index_f,
-             absolute_humidity_g_m3, vapor_pressure_deficit_kpa, reading_timestamp, processed_at)
+             absolute_humidity_g_m3, vapor_pressure_deficit_kpa, reading_timestamp, processed_at, co2_ppm)
         VALUES
             (@StationId, @Temperature, @Humidity, @Pressure, @DewPoint, @HeatIndex,
-             @AbsoluteHumidity, @VaporPressureDeficit, @Timestamp, @ProcessedAt);
+             @AbsoluteHumidity, @VaporPressureDeficit, @Timestamp, @ProcessedAt, @Co2);
         """;
 
     private readonly string _connectionString;

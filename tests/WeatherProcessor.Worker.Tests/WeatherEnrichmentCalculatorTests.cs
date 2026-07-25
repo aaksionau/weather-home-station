@@ -27,7 +27,19 @@ public class WeatherEnrichmentCalculatorTests
         Assert.Equal(50.0, result.Humidity);
         Assert.Equal(1013.0, result.Pressure);
         Assert.Equal(timestamp, result.Timestamp);
+        Assert.Null(result.Co2);
         Assert.True((DateTimeOffset.UtcNow - result.ProcessedAt).Duration() < TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void Enrich_PassesThroughCo2WhenPresent()
+    {
+        var reading = new WeatherReadingEvent(
+            "inside_02", StationLocation.Inside, 72.0, 45.0, 1013.0, DateTimeOffset.UtcNow, Co2: 850.0);
+
+        var result = _calculator.Enrich(reading);
+
+        Assert.Equal(850.0, result.Co2);
     }
 
     [Theory]
