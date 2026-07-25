@@ -13,11 +13,10 @@ namespace WeatherRules.Worker.Processing;
 public class RulesEngineWorker : BackgroundService
 {
     private readonly KafkaOptions _kafkaOptions;
-    private readonly AlertingOptions _alertingOptions;
     private readonly RulesRepository _rulesRepository;
     private readonly AlertRepository _alertRepository;
     private readonly ReadingRepository _readingRepository;
-    private readonly ILoggerFactory _loggerFactory;
+    private readonly AlertDispatcher _alertDispatcher;
     private readonly ILogger<RulesEngineWorker> _logger;
     private readonly IConsumer<string, string> _consumer;
     private readonly IProducer<string, string> _producer;
@@ -28,19 +27,24 @@ public class RulesEngineWorker : BackgroundService
         RulesRepository rulesRepository,
         AlertRepository alertRepository,
         ReadingRepository readingRepository,
-        ILoggerFactory loggerFactory,
+        ILogger<AlertDispatcher> alertDispatcherLogger,
         ILogger<RulesEngineWorker> logger)
     {
         _kafkaOptions = kafkaOptions.Value;
-        _alertingOptions = alertingOptions.Value;
         _rulesRepository = rulesRepository;
         _alertRepository = alertRepository;
         _readingRepository = readingRepository;
-        _loggerFactory = loggerFactory;
         _logger = logger;
 
         _consumer = KafkaClientFactory.CreateConsumer(_kafkaOptions.BootstrapServers, _kafkaOptions.ConsumerGroupId);
         _producer = KafkaClientFactory.CreateProducer(_kafkaOptions.BootstrapServers);
+
+        _alertDispatcher = new AlertDispatcher(
+            new AlertCooldownResolver(alertingOptions.Value),
+            alertRepository,
+            _producer,
+            _kafkaOptions.AlertsTopic,
+            alertDispatcherLogger);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -60,13 +64,7 @@ public class RulesEngineWorker : BackgroundService
         {
             var workflows = await _rulesRepository.LoadWorkflowsAsync(stoppingToken);
             var evaluator = new WeatherRuleEvaluator(workflows);
-            var alertDispatcher = new AlertDispatcher(
-                new AlertCooldownResolver(_alertingOptions),
-                _alertRepository,
-                _producer,
-                _kafkaOptions.AlertsTopic,
-                _loggerFactory.CreateLogger<AlertDispatcher>());
-            readingProcessor = new ReadingProcessor(evaluator, _readingRepository, alertDispatcher);
+            readingProcessor = new ReadingProcessor(evaluator, _readingRepository, _alertDispatcher);
         }
         catch (Exception ex)
         {
