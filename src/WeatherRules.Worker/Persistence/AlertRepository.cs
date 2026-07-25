@@ -2,7 +2,7 @@ using Dapper;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Weather.Contracts.Configuration;
-using WeatherRules.Worker.Models;
+using Weather.Contracts.Types;
 
 namespace WeatherRules.Worker.Persistence;
 

@@ -37,7 +37,7 @@ truth for reads):
  Kafka: weather.alerts
         │
         ▼
- Notification Worker (optional)
+ WeatherNotifications.Worker ──► SMS (Google Fi email-to-SMS gateway)
 
 
  Dashboard.API (reads readings, alerts, forecasts — no Kafka dep, no writes)
@@ -51,7 +51,7 @@ truth for reads):
 | `weather.raw` | WeatherGateway.API | WeatherProcessor.Worker |
 | `weather.processed` | WeatherProcessor.Worker | Rules Engine Worker |
 | `weather.forecast` | **Predictions Worker** | **Rules Engine Worker** |
-| `weather.alerts` | Rules Engine Worker | Notification Worker (optional) |
+| `weather.alerts` | Rules Engine Worker | WeatherNotifications.Worker |
 
 1. **Ingestion + enrichment** — `WeatherGateway.API` → `weather.raw` (Kafka)
    → `WeatherProcessor.Worker` enriches and owns the `readings` table,
@@ -62,8 +62,8 @@ truth for reads):
    from event schemas.
 3. **Rules Engine + Alerts** — consumes `weather.processed` (real-time
    thresholds) and `weather.forecast` (predicted conditions), owns the
-   `alerts` table, and publishes `weather.alerts` for an optional
-   Notification Worker (email/push).
+   `alerts` table, and publishes `weather.alerts` for
+   `WeatherNotifications.Worker`, which delivers SMS.
 4. **Predictions** — scheduled job that pulls historical readings from
    PostgreSQL, runs a model, owns the `forecasts` table, and publishes to
    `weather.forecast` (Kafka) so the Rules Engine can evaluate it.
@@ -73,7 +73,7 @@ cross-cutting reader.
 
 ## Current Status
 
-Five pieces of this diagram exist today (see `src/` and
+Six pieces of this diagram exist today (see `src/` and
 `docker-compose.yml`):
 
 - **WeatherGateway.API** — accepts readings, publishes to `weather.raw`.
@@ -88,6 +88,12 @@ Five pieces of this diagram exist today (see `src/` and
   a redeploy; a default rule set is seeded into the blob container on
   first run if none exists. It does not yet consume `weather.forecast`
   (Predictions Worker doesn't exist yet).
+- **WeatherNotifications.Worker** — consumes `weather.alerts` and delivers
+  SMS for each triggered alert via Google Fi's free email-to-SMS gateway
+  (`<10-digit-number>@msg.fi.google.com`, sent over SMTP). Stateless — no
+  database, no further publish — and runs as its own consumer group so a
+  slow/unreachable SMTP server can't back up alert persistence in
+  `WeatherRules.Worker`.
 - **Dashboard.API** — read-only API over `readings` and `alerts` in
   **PostgreSQL** (`GET /api/readings`, `GET /api/readings/{stationId}/latest`,
   `GET /api/alerts`). No Kafka dependency and no writes, per the target
@@ -104,8 +110,8 @@ Five pieces of this diagram exist today (see `src/` and
   local proxy (`npm run dev`, defaults to `http://localhost:5185` for the
   API).
 
-Predictions Worker and the Notification Worker are not built yet — the
-diagram above is the target design, not the current state.
+Predictions Worker is not built yet — the diagram above is the target
+design, not the current state.
 
 ### Note: current enrichment is not enough for real prediction
 
