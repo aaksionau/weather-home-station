@@ -111,6 +111,16 @@
         "Properties": {
           "Severity": "Critical"
         }
+      },
+      {
+        "RuleName": "IndoorTemperatureImbalanceAlert",
+        "RuleExpressionType": "LambdaExpression",
+        "Expression": "reading.Location == StationLocation.Inside && indoorTempComparison.HasOtherReading && indoorTempComparison.TemperatureDifference >= 5",
+        "ErrorMessage": "This indoor sensor is reading 5F or more warmer than another indoor sensor, indicating uneven heat distribution between floors (stack effect). Consider running ceiling fans in reverse to push warm air down, closing return-air vents on this level, or adding supply airflow to balance the floors.",
+        "SuccessEvent": "IndoorTemperatureImbalance",
+        "Properties": {
+          "Severity": "Warning"
+        }
       }
     ]
   }

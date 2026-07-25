@@ -4,5 +4,7 @@ public class AlertingOptions
 {
     public const string SectionName = "Alerting";
 
-    public int CooldownMinutes { get; set; } = 30;
+    public int DefaultCooldownMinutes { get; set; } = 30;
+
+    public Dictionary<string, int> CooldownOverridesMinutes { get; set; } = new();
 }

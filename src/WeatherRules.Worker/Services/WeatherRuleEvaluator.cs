@@ -19,9 +19,16 @@ public class WeatherRuleEvaluator
         _engine = new RulesEngine.RulesEngine(workflows.ToArray(), reSettings);
     }
 
-    public async Task<IReadOnlyList<Alert>> EvaluateAsync(EnrichedWeatherReading reading, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Alert>> EvaluateAsync(
+        EnrichedWeatherReading reading,
+        IndoorTemperatureComparison indoorTempComparison,
+        CancellationToken cancellationToken)
     {
-        var ruleParameters = new[] { new RuleParameter("reading", reading) };
+        var ruleParameters = new[]
+        {
+            new RuleParameter("reading", reading),
+            new RuleParameter("indoorTempComparison", indoorTempComparison)
+        };
         var results = await _engine.ExecuteAllRulesAsync(WorkflowName, ruleParameters);
 
         var triggeredAt = DateTimeOffset.UtcNow;

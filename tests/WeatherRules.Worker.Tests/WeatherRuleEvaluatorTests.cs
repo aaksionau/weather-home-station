@@ -2,6 +2,7 @@ using System.Text.Json;
 using RulesEngine.Models;
 using Weather.Contracts.Enums;
 using Weather.Contracts.Types;
+using WeatherRules.Worker.Models;
 using WeatherRules.Worker.Services;
 
 namespace WeatherRules.Worker.Tests;
@@ -12,6 +13,7 @@ namespace WeatherRules.Worker.Tests;
 public class WeatherRuleEvaluatorTests
 {
     private static readonly WeatherRuleEvaluator Evaluator = CreateEvaluator();
+    private static readonly IndoorTemperatureComparison NoComparison = new(HasOtherReading: false, TemperatureDifference: 0);
 
     private static WeatherRuleEvaluator CreateEvaluator()
     {
@@ -46,7 +48,7 @@ public class WeatherRuleEvaluatorTests
     [Fact]
     public async Task EvaluateAsync_CalmConditions_TriggersNoAlerts()
     {
-        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Outside), CancellationToken.None);
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Outside), NoComparison, CancellationToken.None);
 
         Assert.Empty(alerts);
     }
@@ -67,7 +69,7 @@ public class WeatherRuleEvaluatorTests
     public async Task FreezingTemperatureInside_UsesCriticalSeverity()
     {
         var alerts = await Evaluator.EvaluateAsync(
-            Reading(StationLocation.Inside, temperature: 40), CancellationToken.None);
+            Reading(StationLocation.Inside, temperature: 40), NoComparison, CancellationToken.None);
 
         var alert = Assert.Single(alerts);
         Assert.Equal("FreezingTemperatureAlertInside", alert.RuleName);
@@ -79,7 +81,7 @@ public class WeatherRuleEvaluatorTests
     public async Task FreezingTemperatureOutside_UsesWarningSeverity()
     {
         var alerts = await Evaluator.EvaluateAsync(
-            Reading(StationLocation.Outside, temperature: 20), CancellationToken.None);
+            Reading(StationLocation.Outside, temperature: 20), NoComparison, CancellationToken.None);
 
         var alert = Assert.Single(alerts);
         Assert.Equal("FreezingTemperatureAlertOutside", alert.RuleName);
@@ -98,7 +100,7 @@ public class WeatherRuleEvaluatorTests
     public async Task LowPressureAlert_FiresRegardlessOfLocation()
     {
         var alerts = await Evaluator.EvaluateAsync(
-            Reading(StationLocation.Inside, pressure: 995), CancellationToken.None);
+            Reading(StationLocation.Inside, pressure: 995), NoComparison, CancellationToken.None);
 
         Assert.Contains(alerts, a => a.RuleName == "LowPressureAlert");
     }
@@ -114,7 +116,7 @@ public class WeatherRuleEvaluatorTests
             heatIndex: 105,
             stationId: "outside_02");
 
-        var alerts = await Evaluator.EvaluateAsync(reading, CancellationToken.None);
+        var alerts = await Evaluator.EvaluateAsync(reading, NoComparison, CancellationToken.None);
 
         var ruleNames = alerts.Select(a => a.RuleName).ToList();
         Assert.Contains("HighTemperatureAlertOutside", ruleNames);
@@ -129,7 +131,7 @@ public class WeatherRuleEvaluatorTests
     [Fact]
     public async Task NoCo2Reading_TriggersNoCo2Alerts()
     {
-        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: null), CancellationToken.None);
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: null), NoComparison, CancellationToken.None);
 
         Assert.DoesNotContain(alerts, a => a.RuleName is "ElevatedCo2AlertInside" or "HighCo2AlertInside");
     }
@@ -149,7 +151,7 @@ public class WeatherRuleEvaluatorTests
     [Fact]
     public async Task HighCo2_DoesNotAlsoTriggerElevatedCo2()
     {
-        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 2500), CancellationToken.None);
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 2500), NoComparison, CancellationToken.None);
 
         Assert.Contains(alerts, a => a.RuleName == "HighCo2AlertInside");
         Assert.DoesNotContain(alerts, a => a.RuleName == "ElevatedCo2AlertInside");
@@ -158,11 +160,11 @@ public class WeatherRuleEvaluatorTests
     [Fact]
     public async Task ElevatedCo2_UsesWarningSeverityAndHighCo2UsesCriticalSeverity()
     {
-        var elevatedAlerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 1500), CancellationToken.None);
+        var elevatedAlerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 1500), NoComparison, CancellationToken.None);
         var elevatedAlert = Assert.Single(elevatedAlerts, a => a.RuleName == "ElevatedCo2AlertInside");
         Assert.Equal("Warning", elevatedAlert.Severity);
 
-        var highAlerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 3000), CancellationToken.None);
+        var highAlerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 3000), NoComparison, CancellationToken.None);
         var highAlert = Assert.Single(highAlerts, a => a.RuleName == "HighCo2AlertInside");
         Assert.Equal("Critical", highAlert.Severity);
     }
@@ -172,14 +174,57 @@ public class WeatherRuleEvaluatorTests
     {
         // The CO2 sensor is only fitted on the indoor station; an Outside reading
         // should never raise a CO2 alert even if the value is implausibly high.
-        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Outside, co2: 5000), CancellationToken.None);
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Outside, co2: 5000), NoComparison, CancellationToken.None);
 
         Assert.DoesNotContain(alerts, a => a.RuleName is "ElevatedCo2AlertInside" or "HighCo2AlertInside");
     }
 
-    private static void AssertTriggers(EnrichedWeatherReading reading, string ruleName, bool shouldTrigger)
+    [Theory]
+    [InlineData(4.9, false)]
+    [InlineData(5.0, true)]
+    public void IndoorTemperatureImbalanceThreshold_IsInclusiveAtFiveDegrees(double difference, bool shouldTrigger)
     {
-        var alerts = Evaluator.EvaluateAsync(reading, CancellationToken.None).GetAwaiter().GetResult();
+        var comparison = new IndoorTemperatureComparison(HasOtherReading: true, TemperatureDifference: difference);
+
+        AssertTriggers(Reading(StationLocation.Inside), "IndoorTemperatureImbalanceAlert", shouldTrigger, comparison);
+    }
+
+    [Fact]
+    public async Task IndoorTemperatureImbalance_DoesNotTriggerWithoutAnOtherReading()
+    {
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside), NoComparison, CancellationToken.None);
+
+        Assert.DoesNotContain(alerts, a => a.RuleName == "IndoorTemperatureImbalanceAlert");
+    }
+
+    [Fact]
+    public async Task IndoorTemperatureImbalance_DoesNotTriggerForOutsideStations()
+    {
+        // Only Inside stations are compared against each other; an Outside
+        // reading has no "other floor" to be imbalanced against.
+        var comparison = new IndoorTemperatureComparison(HasOtherReading: true, TemperatureDifference: 20);
+
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Outside), comparison, CancellationToken.None);
+
+        Assert.DoesNotContain(alerts, a => a.RuleName == "IndoorTemperatureImbalanceAlert");
+    }
+
+    [Fact]
+    public async Task IndoorTemperatureImbalance_UsesWarningSeverityAndMentionsMitigation()
+    {
+        var comparison = new IndoorTemperatureComparison(HasOtherReading: true, TemperatureDifference: 7);
+
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside), comparison, CancellationToken.None);
+
+        var alert = Assert.Single(alerts, a => a.RuleName == "IndoorTemperatureImbalanceAlert");
+        Assert.Equal("Warning", alert.Severity);
+        Assert.Contains("fan", alert.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void AssertTriggers(
+        EnrichedWeatherReading reading, string ruleName, bool shouldTrigger, IndoorTemperatureComparison? comparison = null)
+    {
+        var alerts = Evaluator.EvaluateAsync(reading, comparison ?? NoComparison, CancellationToken.None).GetAwaiter().GetResult();
 
         Assert.Equal(shouldTrigger, alerts.Any(a => a.RuleName == ruleName));
     }

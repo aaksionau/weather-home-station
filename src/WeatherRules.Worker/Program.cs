@@ -30,6 +30,7 @@ builder.Services
 
 builder.Services.AddSingleton<RulesRepository>();
 builder.Services.AddSingleton<AlertRepository>();
+builder.Services.AddSingleton<ReadingRepository>();
 builder.Services.AddHostedService<RulesEngineWorker>();
 
 builder.AddWeatherObservability(metrics => metrics

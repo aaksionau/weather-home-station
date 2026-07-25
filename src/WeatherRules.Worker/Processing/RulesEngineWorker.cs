@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Confluent.Kafka;
 using Microsoft.Extensions.Options;
+using Weather.Contracts.Enums;
 using Weather.Contracts.Kafka;
 using Weather.Contracts.Types;
 using WeatherRules.Worker.Configuration;
@@ -14,9 +15,10 @@ namespace WeatherRules.Worker.Processing;
 public class RulesEngineWorker : BackgroundService
 {
     private readonly KafkaOptions _kafkaOptions;
-    private readonly TimeSpan _alertCooldown;
+    private readonly AlertCooldownResolver _cooldownResolver;
     private readonly RulesRepository _rulesRepository;
     private readonly AlertRepository _alertRepository;
+    private readonly ReadingRepository _readingRepository;
     private readonly ILogger<RulesEngineWorker> _logger;
     private readonly IConsumer<string, string> _consumer;
     private readonly IProducer<string, string> _producer;
@@ -26,12 +28,14 @@ public class RulesEngineWorker : BackgroundService
         IOptions<AlertingOptions> alertingOptions,
         RulesRepository rulesRepository,
         AlertRepository alertRepository,
+        ReadingRepository readingRepository,
         ILogger<RulesEngineWorker> logger)
     {
         _kafkaOptions = kafkaOptions.Value;
-        _alertCooldown = TimeSpan.FromMinutes(alertingOptions.Value.CooldownMinutes);
+        _cooldownResolver = new AlertCooldownResolver(alertingOptions.Value);
         _rulesRepository = rulesRepository;
         _alertRepository = alertRepository;
+        _readingRepository = readingRepository;
         _logger = logger;
 
         _consumer = KafkaClientFactory.CreateConsumer(_kafkaOptions.BootstrapServers, _kafkaOptions.ConsumerGroupId);
@@ -86,19 +90,25 @@ public class RulesEngineWorker : BackgroundService
                 reading = JsonSerializer.Deserialize<EnrichedWeatherReading>(consumeResult.Message.Value)
                     ?? throw new InvalidOperationException("Received an empty weather reading.");
 
-                var alerts = await evaluator.EvaluateAsync(reading, stoppingToken);
+                var otherInsideReading = reading.Location == StationLocation.Inside
+                    ? await _readingRepository.GetLatestOtherInsideReadingAsync(reading.StationId, stoppingToken)
+                    : null;
+                var indoorTempComparison = IndoorTemperatureComparer.Compare(reading, otherInsideReading);
+
+                var alerts = await evaluator.EvaluateAsync(reading, indoorTempComparison, stoppingToken);
 
                 WeatherRulesMetrics.ReadingsEvaluated.Add(1, new KeyValuePair<string, object?>("station_id", reading.StationId));
 
                 foreach (var alert in alerts)
                 {
+                    var cooldown = _cooldownResolver.GetCooldown(alert.RuleName);
                     var lastTriggeredAt = await _alertRepository.GetLastTriggeredAtAsync(
                         alert.StationId, alert.RuleName, stoppingToken);
-                    if (lastTriggeredAt is not null && alert.TriggeredAt - lastTriggeredAt < _alertCooldown)
+                    if (lastTriggeredAt is not null && alert.TriggeredAt - lastTriggeredAt < cooldown)
                     {
                         _logger.LogDebug(
                             "Suppressing alert for station {StationId}: {RuleName} still within {CooldownMinutes}m cooldown",
-                            alert.StationId, alert.RuleName, _alertCooldown.TotalMinutes);
+                            alert.StationId, alert.RuleName, cooldown.TotalMinutes);
                         continue;
                     }
 
