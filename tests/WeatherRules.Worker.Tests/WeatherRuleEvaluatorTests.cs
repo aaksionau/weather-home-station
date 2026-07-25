@@ -27,7 +27,8 @@ public class WeatherRuleEvaluatorTests
         double humidity = 40,
         double pressure = 1015,
         double heatIndex = 70,
-        string stationId = "outside_01") =>
+        string stationId = "outside_01",
+        double? co2 = null) =>
         new(
             stationId,
             location,
@@ -39,7 +40,8 @@ public class WeatherRuleEvaluatorTests
             AbsoluteHumidity: 10,
             VaporPressureDeficit: 1,
             Timestamp: DateTimeOffset.Parse("2026-07-21T12:00:00Z"),
-            ProcessedAt: DateTimeOffset.UtcNow);
+            ProcessedAt: DateTimeOffset.UtcNow,
+            Co2: co2);
 
     [Fact]
     public async Task EvaluateAsync_CalmConditions_TriggersNoAlerts()
@@ -122,6 +124,57 @@ public class WeatherRuleEvaluatorTests
         Assert.Equal(4, alerts.Count);
         Assert.All(alerts, a => Assert.Equal("outside_02", a.StationId));
         Assert.All(alerts, a => Assert.Equal(reading.Timestamp, a.ReadingTimestamp));
+    }
+
+    [Fact]
+    public async Task NoCo2Reading_TriggersNoCo2Alerts()
+    {
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: null), CancellationToken.None);
+
+        Assert.DoesNotContain(alerts, a => a.RuleName is "ElevatedCo2AlertInside" or "HighCo2AlertInside");
+    }
+
+    [Theory]
+    [InlineData(999.9, false)]
+    [InlineData(1000.0, true)]
+    public void ElevatedCo2Threshold_IsInclusiveAtOneThousand(double co2, bool shouldTrigger) =>
+        AssertTriggers(Reading(StationLocation.Inside, co2: co2), "ElevatedCo2AlertInside", shouldTrigger);
+
+    [Theory]
+    [InlineData(1999.9, false)]
+    [InlineData(2000.0, true)]
+    public void HighCo2Threshold_IsInclusiveAtTwoThousand(double co2, bool shouldTrigger) =>
+        AssertTriggers(Reading(StationLocation.Inside, co2: co2), "HighCo2AlertInside", shouldTrigger);
+
+    [Fact]
+    public async Task HighCo2_DoesNotAlsoTriggerElevatedCo2()
+    {
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 2500), CancellationToken.None);
+
+        Assert.Contains(alerts, a => a.RuleName == "HighCo2AlertInside");
+        Assert.DoesNotContain(alerts, a => a.RuleName == "ElevatedCo2AlertInside");
+    }
+
+    [Fact]
+    public async Task ElevatedCo2_UsesWarningSeverityAndHighCo2UsesCriticalSeverity()
+    {
+        var elevatedAlerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 1500), CancellationToken.None);
+        var elevatedAlert = Assert.Single(elevatedAlerts, a => a.RuleName == "ElevatedCo2AlertInside");
+        Assert.Equal("Warning", elevatedAlert.Severity);
+
+        var highAlerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 3000), CancellationToken.None);
+        var highAlert = Assert.Single(highAlerts, a => a.RuleName == "HighCo2AlertInside");
+        Assert.Equal("Critical", highAlert.Severity);
+    }
+
+    [Fact]
+    public async Task Co2_DoesNotTriggerForOutsideStations()
+    {
+        // The CO2 sensor is only fitted on the indoor station; an Outside reading
+        // should never raise a CO2 alert even if the value is implausibly high.
+        var alerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Outside, co2: 5000), CancellationToken.None);
+
+        Assert.DoesNotContain(alerts, a => a.RuleName is "ElevatedCo2AlertInside" or "HighCo2AlertInside");
     }
 
     private static void AssertTriggers(EnrichedWeatherReading reading, string ruleName, bool shouldTrigger)
