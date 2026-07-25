@@ -122,6 +122,33 @@ services:
       azurite:
         condition: service_healthy
 
+  notifications:
+    build:
+      context: .
+      dockerfile: src/WeatherNotifications.Worker/Dockerfile
+    container_name: weather-notifications
+    restart: unless-stopped
+    environment:
+      Kafka__BootstrapServers: kafka:29092
+      Kafka__AlertsTopic: weather.alerts
+      Kafka__ConsumerGroupId: weather-notifications
+      # SMS alerts via Google Fi's email-to-SMS gateway. SMS_SMTP_USERNAME/PASSWORD
+      # and SMS_RECIPIENT_* come from a local .env file (already gitignored) -
+      # SmtpUsername must be a Gmail address, SmtpPassword a Gmail app password.
+      Sms__Enabled: "true"
+      Sms__SmtpHost: smtp.gmail.com
+      Sms__SmtpPort: "587"
+      Sms__SmtpUsername: ${SMS_SMTP_USERNAME}
+      Sms__SmtpPassword: ${SMS_SMTP_PASSWORD}
+      Sms__GatewayDomain: msg.fi.google.com
+      Sms__RecipientNumbers__0: ${SMS_RECIPIENT_1}
+      OTEL_SERVICE_NAME: weather-notifications-worker
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_METRIC_EXPORT_INTERVAL: "15000"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
   dashboard-api:
     build:
       context: .

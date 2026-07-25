@@ -1,4 +1,4 @@
-namespace WeatherRules.Worker.Models;
+namespace Weather.Contracts.Types;
 
 public record Alert(
     string StationId,
