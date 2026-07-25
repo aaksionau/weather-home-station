@@ -4,6 +4,7 @@
     <Project Path="src/Weather.Contracts/Weather.Contracts.csproj" />
     <Project Path="src/Weather.Shared/Weather.Shared.csproj" />
     <Project Path="src/WeatherGateway.API/WeatherGateway.API.csproj" />
+    <Project Path="src/WeatherNotifications.Worker/WeatherNotifications.Worker.csproj" />
     <Project Path="src/WeatherProcessor.Worker/WeatherProcessor.Worker.csproj" />
     <Project Path="src/WeatherRules.Worker/WeatherRules.Worker.csproj" />
   </Folder>
