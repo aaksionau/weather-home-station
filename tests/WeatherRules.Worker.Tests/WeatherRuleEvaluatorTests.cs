@@ -106,6 +106,17 @@ public class WeatherRuleEvaluatorTests
     }
 
     [Fact]
+    public async Task LowPressureAlert_DoesNotFireWhenPressureIsZero()
+    {
+        // Stations without a barometric sensor (e.g. SCD40) send Pressure = 0 as
+        // a sentinel for "not measured", which must not read as a low-pressure alert.
+        var alerts = await Evaluator.EvaluateAsync(
+            Reading(StationLocation.Inside, pressure: 0), NoComparison, CancellationToken.None);
+
+        Assert.DoesNotContain(alerts, a => a.RuleName == "LowPressureAlert");
+    }
+
+    [Fact]
     public async Task StormyOutsideConditions_TriggersAllMatchingRulesIndependently()
     {
         var reading = Reading(

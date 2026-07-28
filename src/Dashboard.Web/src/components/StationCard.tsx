@@ -18,7 +18,9 @@ export function StationCard({ reading }: { reading: WeatherReading }) {
 
       <div className="metric-grid">
         <MetricTile label="Humidity" value={formatNumber(reading.humidity)} unit="%" />
-        <MetricTile label="Pressure" value={formatNumber(reading.pressure)} unit="hPa" />
+        {reading.pressure !== 0 && (
+          <MetricTile label="Pressure" value={formatNumber(reading.pressure)} unit="hPa" />
+        )}
         <MetricTile label="Dew point" value={formatNumber(reading.dewPoint)} unit="°F" />
         <MetricTile label="Heat index" value={formatNumber(reading.heatIndex)} unit="°F" />
         {reading.co2 != null && (
