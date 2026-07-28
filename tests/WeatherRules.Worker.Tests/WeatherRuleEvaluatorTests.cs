@@ -154,9 +154,9 @@ public class WeatherRuleEvaluatorTests
         AssertTriggers(Reading(StationLocation.Inside, co2: co2), "ElevatedCo2AlertInside", shouldTrigger);
 
     [Theory]
-    [InlineData(1999.9, false)]
-    [InlineData(2000.0, true)]
-    public void HighCo2Threshold_IsInclusiveAtTwoThousand(double co2, bool shouldTrigger) =>
+    [InlineData(1499.9, false)]
+    [InlineData(1500.0, true)]
+    public void HighCo2Threshold_IsInclusiveAtFifteenHundred(double co2, bool shouldTrigger) =>
         AssertTriggers(Reading(StationLocation.Inside, co2: co2), "HighCo2AlertInside", shouldTrigger);
 
     [Fact]
@@ -171,7 +171,7 @@ public class WeatherRuleEvaluatorTests
     [Fact]
     public async Task ElevatedCo2_UsesWarningSeverityAndHighCo2UsesCriticalSeverity()
     {
-        var elevatedAlerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 1500), NoComparison, CancellationToken.None);
+        var elevatedAlerts = await Evaluator.EvaluateAsync(Reading(StationLocation.Inside, co2: 1200), NoComparison, CancellationToken.None);
         var elevatedAlert = Assert.Single(elevatedAlerts, a => a.RuleName == "ElevatedCo2AlertInside");
         Assert.Equal("Warning", elevatedAlert.Severity);
 
