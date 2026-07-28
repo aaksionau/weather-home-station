@@ -5,7 +5,7 @@ public record WeatherReading(
     string StationId,
     double Temperature,
     double Humidity,
-    double Pressure,
+    double? Pressure,
     double DewPoint,
     double HeatIndex,
     double AbsoluteHumidity,

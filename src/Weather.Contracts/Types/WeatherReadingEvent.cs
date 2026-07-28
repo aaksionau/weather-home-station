@@ -7,6 +7,6 @@ public record WeatherReadingEvent(
     StationLocation Location,
     double Temperature,
     double Humidity,
-    double Pressure,
+    double? Pressure,
     DateTimeOffset Timestamp,
     double? Co2 = null);

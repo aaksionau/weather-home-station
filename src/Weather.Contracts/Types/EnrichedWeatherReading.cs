@@ -7,7 +7,7 @@ public record EnrichedWeatherReading(
     StationLocation Location,
     double Temperature,
     double Humidity,
-    double Pressure,
+    double? Pressure,
     double DewPoint,
     double HeatIndex,
     double AbsoluteHumidity,

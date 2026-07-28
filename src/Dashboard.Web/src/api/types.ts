@@ -3,7 +3,7 @@ export interface WeatherReading {
   stationId: string;
   temperature: number;
   humidity: number;
-  pressure: number;
+  pressure: number | null;
   dewPoint: number;
   heatIndex: number;
   absoluteHumidity: number;

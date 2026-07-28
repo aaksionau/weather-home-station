@@ -27,7 +27,7 @@ public class WeatherRuleEvaluatorTests
         StationLocation location,
         double temperature = 70,
         double humidity = 40,
-        double pressure = 1015,
+        double? pressure = 1015,
         double heatIndex = 70,
         string stationId = "outside_01",
         double? co2 = null) =>
@@ -106,12 +106,12 @@ public class WeatherRuleEvaluatorTests
     }
 
     [Fact]
-    public async Task LowPressureAlert_DoesNotFireWhenPressureIsZero()
+    public async Task LowPressureAlert_DoesNotFireWhenPressureIsNull()
     {
-        // Stations without a barometric sensor (e.g. SCD40) send Pressure = 0 as
-        // a sentinel for "not measured", which must not read as a low-pressure alert.
+        // Stations without a barometric sensor (e.g. SCD40) send no Pressure reading,
+        // which must not read as a low-pressure alert.
         var alerts = await Evaluator.EvaluateAsync(
-            Reading(StationLocation.Inside, pressure: 0), NoComparison, CancellationToken.None);
+            Reading(StationLocation.Inside, pressure: null), NoComparison, CancellationToken.None);
 
         Assert.DoesNotContain(alerts, a => a.RuleName == "LowPressureAlert");
     }
