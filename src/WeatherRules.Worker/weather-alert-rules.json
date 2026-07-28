@@ -95,7 +95,7 @@
       {
         "RuleName": "ElevatedCo2AlertInside",
         "RuleExpressionType": "LambdaExpression",
-        "Expression": "reading.Location == StationLocation.Inside && reading.Co2 >= 1000 && reading.Co2 < 2000",
+        "Expression": "reading.Location == StationLocation.Inside && reading.Co2 >= 1000 && reading.Co2 < 1500",
         "ErrorMessage": "Indoor CO2 concentration is at or above 1000ppm, indicating poor ventilation. Consider opening a window or airing out the room.",
         "SuccessEvent": "ElevatedCo2",
         "Properties": {
@@ -105,8 +105,8 @@
       {
         "RuleName": "HighCo2AlertInside",
         "RuleExpressionType": "LambdaExpression",
-        "Expression": "reading.Location == StationLocation.Inside && reading.Co2 >= 2000",
-        "ErrorMessage": "Indoor CO2 concentration is at or above 2000ppm, which can cause headaches, drowsiness, and poor concentration. Ventilate the room immediately.",
+        "Expression": "reading.Location == StationLocation.Inside && reading.Co2 >= 1500",
+        "ErrorMessage": "Indoor CO2 concentration is at or above 1500ppm, which can cause headaches, drowsiness, and poor concentration. Open the windows immediately to ventilate the room.",
         "SuccessEvent": "HighCo2",
         "Properties": {
           "Severity": "Critical"
