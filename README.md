@@ -10,40 +10,42 @@ AI-based weather prediction using my own sensor data.
 Four systems, connected by Kafka (events) and PostgreSQL (shared source of
 truth for reads):
 
-```
- OUTSIDE STATION
- ESP32 + BME280 + Wind + Rain + Light
-        │ HTTP/HTTPS
-        ▼
- WeatherGateway.API  (validation, auth, rate limit)
-        │
-        ▼
- Kafka: weather.raw
-        │
-        ▼
- WeatherProcessor.Worker (enrichment) ──► PostgreSQL: readings
-        │                                 (owned by Processor)
-        ▼
- Kafka: weather.processed                     Predictions Worker (scheduled)
-        │                                     pulls history from
-        │                                     PostgreSQL: readings, runs
-        ▼                                     model, writes to PostgreSQL:
- Rules Engine Worker  ◄── Kafka: weather.forecast ◄── forecasts (owned by
- (thresholds, anomaly checks)                         Predictions)
-        │
-        ├──────────────► PostgreSQL: alerts
-        │                 (owned by Rules Engine)
-        ▼
- Kafka: weather.alerts
-        │
-        ▼
- WeatherNotifications.Worker ──► SMS (Google Fi email-to-SMS gateway)
+```mermaid
+flowchart TD
+    Station["OUTSIDE STATION\nESP32 + BME280 + Wind + Rain + Light"]
+    Gateway["WeatherGateway.API\n(validation, auth, rate limit)"]
+    RawTopic[["Kafka: weather.raw"]]
+    Processor["WeatherProcessor.Worker\n(enrichment)"]
+    ReadingsDB[("PostgreSQL: readings\n(owned by Processor)")]
+    ProcessedTopic[["Kafka: weather.processed"]]
+    Rules["Rules Engine Worker\n(thresholds, anomaly checks)"]
+    AlertsDB[("PostgreSQL: alerts\n(owned by Rules Engine)")]
+    AlertsTopic[["Kafka: weather.alerts"]]
+    Notifications["WeatherNotifications.Worker"]
+    SMS(["SMS\n(Google Fi email-to-SMS gateway)"])
+    Predictions["Predictions Worker\n(scheduled, not built yet)"]
+    ForecastTopic[["Kafka: weather.forecast"]]
+    ForecastsDB[("PostgreSQL: forecasts\n(owned by Predictions)")]
+    DashboardAPI["Dashboard.API\n(reads readings/alerts/forecasts, no writes)"]
+    DashboardWeb["React Dashboard"]
 
+    Station -->|HTTP/HTTPS| Gateway --> RawTopic --> Processor
+    Processor --> ReadingsDB
+    Processor --> ProcessedTopic --> Rules
+    Rules --> AlertsDB
+    Rules --> AlertsTopic --> Notifications --> SMS
 
- Dashboard.API (reads readings, alerts, forecasts — no Kafka dep, no writes)
-        │
-        ▼
- React / Angular Dashboard
+    ReadingsDB -.pulls history.-> Predictions
+    Predictions -.-> ForecastsDB
+    Predictions -.-> ForecastTopic -.-> Rules
+
+    ReadingsDB -.-> DashboardAPI
+    AlertsDB -.-> DashboardAPI
+    ForecastsDB -.-> DashboardAPI
+    DashboardAPI --> DashboardWeb
+
+    classDef future stroke-dasharray: 5 5
+    class Predictions,ForecastTopic,ForecastsDB future
 ```
 
 | Kafka topic | Producer | Consumer(s) |
