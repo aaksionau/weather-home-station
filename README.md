@@ -1,9 +1,11 @@
 # Weather Home Station
 
-A home weather station (ESP32 + BME280 + wind/rain/light sensors) feeding a
-distributed, event-driven backend built to practice distributed systems
-patterns (Kafka, workers, CQRS-ish read/write splits) and to experiment with
-AI-based weather prediction using my own sensor data.
+A home weather station setup — an outside ESP32 + BME280 station (temperature,
+humidity, pressure, and eventually wind/rain/light) plus one or more inside
+ESP32 + SCD40 stations (temperature, humidity, CO2) — feeding a distributed,
+event-driven backend built to practice distributed systems patterns (Kafka,
+workers, CQRS-ish read/write splits) and to experiment with AI-based weather
+prediction using my own sensor data.
 
 ## Target Architecture
 
@@ -12,7 +14,8 @@ truth for reads):
 
 ```mermaid
 flowchart TD
-    Station["OUTSIDE STATION\nESP32 + BME280 + Wind + Rain + Light"]
+    OutsideStation["OUTSIDE STATION(S)\nESP32 + BME280\n(temp, humidity, pressure, wind/rain/light)"]
+    InsideStation["INSIDE STATION(S)\nESP32 + SCD40\n(temp, humidity, CO2)"]
     Gateway["WeatherGateway.API\n(validation, auth, rate limit)"]
     RawTopic[["Kafka: weather.raw"]]
     Processor["WeatherProcessor.Worker\n(enrichment)"]
@@ -29,7 +32,9 @@ flowchart TD
     DashboardAPI["Dashboard.API\n(reads readings/alerts/forecasts, no writes)"]
     DashboardWeb["React Dashboard"]
 
-    Station -->|HTTP/HTTPS| Gateway --> RawTopic --> Processor
+    OutsideStation -->|HTTP/HTTPS| Gateway
+    InsideStation -->|HTTP/HTTPS| Gateway
+    Gateway --> RawTopic --> Processor
     Processor --> ReadingsDB
     Processor --> ProcessedTopic --> Rules
     Rules --> AlertsDB
@@ -114,27 +119,3 @@ Six pieces of this diagram exist today (see `src/` and
 
 Predictions Worker is not built yet — the diagram above is the target
 design, not the current state.
-
-### Note: current enrichment is not enough for real prediction
-
-`WeatherReading` (both `WeatherGateway.API` and `WeatherProcessor.Worker`)
-only carries `Temperature`, `Humidity`, and `Pressure` — wind, rain, and
-light aren't in the schema yet, despite being listed as station sensors.
-`WeatherEnrichmentCalculator` only derives dew point, heat index, absolute
-humidity, and vapor pressure deficit — all deterministic functions of
-temperature + humidity, good for dashboard display but not new signal for
-a model.
-
-Before building the Predictions Worker:
-
-- **Add wind + rain (+ light if easy) to the ingestion schema.** Pressure
-  tendency + wind shift are the classic short-term forecasting signals;
-  months of temp/humidity/pressure-only history can't be recovered later.
-- **Decide where trend features live.** Instantaneous readings are weak
-  predictors — 3h pressure/temp tendency matters more. `Enrich()` only
-  sees one reading at a time, so this likely belongs in the Predictions
-  Worker (windowed SQL query over history) rather than in enrichment.
-- **Add time/seasonality features** (hour-of-day, day-of-year) cheaply at
-  the Predictions Worker/query layer.
-- **Handle data quality** (sensor dropout, duplicate/out-of-order
-  timestamps) before relying on the logged history for training.
