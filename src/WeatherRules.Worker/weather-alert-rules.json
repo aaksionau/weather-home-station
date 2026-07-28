@@ -85,7 +85,7 @@
       {
         "RuleName": "LowPressureAlert",
         "RuleExpressionType": "LambdaExpression",
-        "Expression": "reading.Pressure > 0 && reading.Pressure <= 1000",
+        "Expression": "reading.Pressure <= 1000",
         "ErrorMessage": "Barometric pressure has dropped to or below 1000 hPa, indicating possible stormy weather.",
         "SuccessEvent": "LowPressure",
         "Properties": {

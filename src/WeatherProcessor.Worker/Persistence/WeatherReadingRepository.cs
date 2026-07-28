@@ -14,7 +14,7 @@ public class WeatherReadingRepository
             station_id TEXT NOT NULL,
             temperature_f DOUBLE PRECISION NOT NULL,
             humidity_pct DOUBLE PRECISION NOT NULL,
-            pressure_hpa DOUBLE PRECISION NOT NULL,
+            pressure_hpa DOUBLE PRECISION NULL,
             dew_point_f DOUBLE PRECISION NOT NULL,
             heat_index_f DOUBLE PRECISION NOT NULL,
             absolute_humidity_g_m3 DOUBLE PRECISION NOT NULL,
@@ -26,6 +26,8 @@ public class WeatherReadingRepository
         CREATE INDEX IF NOT EXISTS idx_readings_station_time
             ON readings (station_id, reading_timestamp DESC);
         ALTER TABLE readings ADD COLUMN IF NOT EXISTS co2_ppm DOUBLE PRECISION NULL;
+        ALTER TABLE readings ALTER COLUMN pressure_hpa DROP NOT NULL;
+        UPDATE readings SET pressure_hpa = NULL WHERE pressure_hpa = 0;
         """;
 
     private const string InsertSql = """
